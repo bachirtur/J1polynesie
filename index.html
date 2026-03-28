@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAC NSI 2023 - Sujet 05 - Évaluation Interactive</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{--bg:#f0f2f5;--card:#fff;--primary:#e17055;--primary-dark:#d35400;--success:#00b894;--danger:#d63031;--warning:#fdcb6e;--text:#2d3436;--text-light:#636e72;--border:#dfe6e9;--code-bg:#282a36;--radius:14px;--shadow:0 4px 24px rgba(0,0,0,.07)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
+.header{background:linear-gradient(135deg,#e17055,#d63031);color:#fff;padding:18px 28px;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(225,112,85,.35)}
+.header-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.header h1{font-size:1.25rem;font-weight:700}
+.header .subtitle{opacity:.85;font-size:.8rem;margin-top:2px}
+.timer-box{background:rgba(255,255,255,.18);border-radius:10px;padding:10px 20px;text-align:center;backdrop-filter:blur(6px)}
+.timer-box .time{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.timer-box .label{font-size:.68rem;text-transform:uppercase;letter-spacing:1px;opacity:.8}
+.timer-box.warning .time{color:#fdcb6e;animation:pulse 1s infinite}
+.timer-box.danger .time{color:#ff7675;animation:pulse .5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.save-indicator{font-size:.72rem;opacity:.8;display:flex;align-items:center;gap:5px}
+.save-indicator .dot{width:8px;height:8px;border-radius:50%;background:var(--success);display:inline-block}
+.nav-tabs{display:flex;gap:0;background:#fff;border-bottom:2px solid var(--border);padding:0 20px;overflow-x:auto;box-shadow:var(--shadow)}
+.nav-tab{padding:13px 22px;cursor:pointer;border:none;background:none;font-size:.88rem;font-weight:600;color:var(--text-light);position:relative;transition:.3s;white-space:nowrap}
+.nav-tab:hover{color:var(--primary)}
+.nav-tab.active{color:var(--primary)}
+.nav-tab.active::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:3px;background:var(--primary);border-radius:3px 3px 0 0}
+.nav-tab .badge{background:var(--primary);color:#fff;border-radius:20px;padding:2px 8px;font-size:.68rem;margin-left:5px}
+.nav-tab.done .badge{background:var(--success)}
+.container{max-width:1100px;margin:0 auto;padding:20px}
+.exercise-panel{display:none}
+.exercise-panel.active{display:block}
+.exercise-header{background:var(--card);border-radius:var(--radius);padding:22px;margin-bottom:18px;box-shadow:var(--shadow);border-left:5px solid var(--primary)}
+.exercise-header h2{font-size:1.2rem;color:var(--primary);margin-bottom:4px}
+.exercise-header .theme{font-style:italic;color:var(--text-light);font-size:.86rem}
+.exercise-header .points-badge{display:inline-block;background:linear-gradient(135deg,var(--primary),#d63031);color:#fff;padding:4px 14px;border-radius:20px;font-size:.78rem;font-weight:600;margin-top:8px}
+.context-box{background:var(--card);border-radius:var(--radius);padding:18px 22px;margin-bottom:16px;box-shadow:var(--shadow);font-size:.87rem;border:1px solid var(--border)}
+.context-box code{background:#e9ecef;padding:2px 6px;border-radius:4px;font-family:'Fira Code',monospace;font-size:.82rem}
+.context-box pre{background:var(--code-bg);color:#f8f8f2;padding:14px;border-radius:8px;overflow-x:auto;font-size:.82rem;margin:8px 0}
+.context-box pre code{background:none;color:inherit}
+.context-box table{border-collapse:collapse;width:100%;margin:8px 0;font-size:.8rem}
+.context-box th,.context-box td{border:1px solid #ccc;padding:5px 8px;text-align:left}
+.context-box th{background:#e9ecef;font-weight:600}
+.question-card{background:var(--card);border-radius:var(--radius);padding:20px;margin-bottom:14px;box-shadow:var(--shadow);transition:border-color .3s;border:2px solid transparent}
+.question-card:hover{border-color:rgba(225,112,85,.15)}
+.question-card.correct{border-color:var(--success);background:#f0fff4}
+.question-card.incorrect{border-color:var(--danger);background:#fff5f5}
+.question-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:10px}
+.question-number{background:var(--primary);color:#fff;min-width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.78rem;flex-shrink:0;padding:0 6px}
+.question-text{flex:1;font-size:.9rem}
+.question-text code{background:#e9ecef;padding:2px 5px;border-radius:4px;font-family:'Fira Code',monospace;font-size:.82rem}
+.question-text pre{background:var(--code-bg);color:#f8f8f2;padding:10px;border-radius:8px;overflow-x:auto;font-size:.8rem;margin:6px 0}
+.question-text pre code{background:none;color:inherit}
+.question-points{background:#e9ecef;color:var(--text-light);padding:3px 10px;border-radius:15px;font-size:.7rem;font-weight:600;white-space:nowrap}
+.answer-area{margin-top:10px}
+.answer-area textarea{width:100%;min-height:70px;padding:10px;border:2px solid var(--border);border-radius:8px;font-size:.87rem;resize:vertical;font-family:inherit;transition:border-color .3s}
+.answer-area textarea:focus{outline:none;border-color:var(--primary)}
+.code-editor-wrapper{border:2px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color .3s}
+.code-editor-wrapper:focus-within{border-color:var(--primary)}
+.code-editor-wrapper .CodeMirror{height:auto;min-height:85px;font-size:.82rem}
+.correction-box{margin-top:12px;padding:13px;border-radius:8px;display:none}
+.correction-box.show{display:block}
+.correction-box.correct-box{background:#ecfdf5;border:1px solid #a7f3d0}
+.correction-box.incorrect-box{background:#fef2f2;border:1px solid #fecaca}
+.correction-box .result-icon{font-size:.95rem;font-weight:700;margin-bottom:5px}
+.correction-box h4{font-size:.8rem;color:var(--text-light);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.correction-box .expected{background:#f0fdf4;padding:9px;border-radius:6px;font-family:'Fira Code',monospace;font-size:.78rem;white-space:pre-wrap;margin:4px 0;border:1px solid #bbf7d0}
+.correction-box .explanation{font-size:.82rem;color:var(--text-light);margin-top:7px;padding:9px;background:rgba(225,112,85,.04);border-radius:6px;border-left:3px solid var(--primary)}
+.submit-section{text-align:center;padding:30px 20px;margin-top:16px}
+.btn{padding:11px 24px;border:none;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;transition:.3s;display:inline-flex;align-items:center;gap:7px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark);transform:translateY(-2px);box-shadow:0 6px 20px rgba(225,112,85,.3)}
+.btn-success{background:var(--success);color:#fff}
+.btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary)}
+.btn-outline:hover{background:var(--primary);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.results-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);z-index:200;justify-content:center;align-items:center;padding:20px}
+.results-overlay.show{display:flex}
+.results-modal{background:#fff;border-radius:20px;padding:34px;max-width:530px;width:100%;text-align:center;max-height:90vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.3)}
+.results-modal .grade-circle{width:130px;height:130px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:16px auto;font-size:2rem;font-weight:800;color:#fff}
+.grade-excellent{background:linear-gradient(135deg,#00b894,#00a381)}
+.grade-bien{background:linear-gradient(135deg,#0984e3,#74b9ff)}
+.grade-assez-bien{background:linear-gradient(135deg,#fdcb6e,#e17055)}
+.grade-passable{background:linear-gradient(135deg,#ffeaa7,#fab1a0)}
+.grade-insuffisant{background:linear-gradient(135deg,#d63031,#e17055)}
+.grade-circle small{font-size:.75rem;font-weight:400;opacity:.9}
+.results-modal .appreciation{font-size:1.1rem;font-weight:700;margin:8px 0}
+.results-modal .percentage{font-size:.9rem;color:var(--text-light)}
+.exercise-scores{text-align:left;margin:16px 0;padding:12px;background:#f8f9fa;border-radius:10px}
+.exercise-scores .score-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)}
+.exercise-scores .score-row:last-child{border:none}
+.progress-bar{height:7px;background:#e9ecef;border-radius:4px;overflow:hidden;margin-top:4px}
+.progress-bar .fill{height:100%;border-radius:4px;transition:width .8s ease}
+.btn-group{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.locked .answer-area textarea,.locked .CodeMirror{opacity:.7;pointer-events:none}
+.part-header{background:linear-gradient(135deg,rgba(225,112,85,.08),rgba(225,112,85,.02));padding:12px 16px;border-radius:10px;margin:16px 0 12px;border-left:4px solid var(--primary)}
+.part-header h3{color:var(--primary);font-size:.98rem}
+@media(max-width:768px){.header-top{flex-direction:column;text-align:center}.nav-tab{padding:10px 14px;font-size:.76rem}.container{padding:10px}.question-card{padding:14px}}
+</style>
+</head>
+<body>
+<div class="header"><div class="header-top">
+<div><h1>🏀 BAC NSI 2023 — Session Jour 1 — Sujet 05</h1><div class="subtitle">Numérique et Sciences Informatiques — Épreuve de spécialité</div></div>
+<div class="timer-box" id="timerBox"><div class="label">⏱ Temps restant</div><div class="time" id="timerDisplay">03:30:00</div></div>
+<div><div class="save-indicator" id="saveIndicator"><span class="dot"></span> Sauvegarde auto activée</div>
+<button class="btn btn-outline" style="margin-top:5px;padding:5px 12px;font-size:.7rem;color:#fff;border-color:rgba(255,255,255,.4)" onclick="resetExam()">🔄 Réinitialiser</button></div>
+</div></div>
+
+<div class="nav-tabs">
+<button class="nav-tab active" data-tab="0" onclick="switchTab(0)">🏀 Exercice 1 <span class="badge">4 pts</span></button>
+<button class="nav-tab" data-tab="1" onclick="switchTab(1)">⚙️ Exercice 2 <span class="badge">4 pts</span></button>
+<button class="nav-tab" data-tab="2" onclick="switchTab(2)">📐 Exercice 3 <span class="badge">4 pts</span></button>
+</div>
+
+<div class="container" id="mainContainer">
+
+<!-- ========== EXERCICE 1 ========== -->
+<div class="exercise-panel active" id="panel0">
+<div class="exercise-header"><h2>Exercice 1 — Ligue féminine de basket-ball</h2>
+<div class="theme">Bases de données relationnelles et langage SQL</div><span class="points-badge">4 points</span></div>
+
+<div class="context-box">
+<p>Base de données <code>LFP_2021_2022</code> de la saison régulière de basket-ball féminin.</p>
+<p><strong>Table Equipe :</strong> <code>Equipe(<u>id_equipe</u> INT, nom VARCHAR(50), adresse VARCHAR(100), telephone VARCHAR(20))</code></p>
+<table><tr><th>id_equipe</th><th>nom</th><th>adresse</th><th>telephone</th></tr>
+<tr><td>1</td><td>Saint-Amand</td><td>39 avenue du Clos, 59230</td><td>03 04 05 06 07</td></tr>
+<tr><td>2</td><td>Basket Landes</td><td>15 place Saint-Roch, 40000</td><td>05 06 07 08 09</td></tr>
+<tr><td>3</td><td>Villeneuve d'Ascq</td><td>2 rue Breughel, 59650</td><td>03 02 01 00 01</td></tr>
+<tr><td>4</td><td>Tarbe</td><td>Quai de l'Adour, 65000</td><td>05 04 03 02 02</td></tr>
+<tr><td>5</td><td>Lyon</td><td>451 cours d'Emile Zola, 69100</td><td>04 05 06 07 08</td></tr>
+<tr><td>6</td><td>Bourges</td><td>6 rue du Pré Doulet, 18000</td><td>02 03 04 05 06</td></tr>
+<tr><td>7-12</td><td>...</td><td>...</td><td>...</td></tr></table>
+<p><strong>Table Joueuse :</strong> <code>Joueuse(<u>id_joueuse</u> INT, nom, prenom, date_naissance, taille INT, poste INT, #id_equipe INT)</code></p>
+<p>La clé étrangère <code>Joueuse.id_equipe</code> fait référence à <code>Equipe.id_equipe</code>.</p>
+</div>
+
+<div class="question-card" id="card_e1q1"><div class="question-top"><div class="question-number">1a</div>
+<div class="question-text">Après le chargement de la table Equipe, expliquer pourquoi la requête suivante produit une erreur :
+<pre><code>INSERT INTO Equipe
+VALUES (11, "Toulouse", "2 rue du Nord, 40100 Dax", "05 04 03 02 01");</code></pre></div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e1q1" placeholder="Explication de l'erreur..."></textarea></div>
+<div class="correction-box" id="corr_e1q1"></div></div>
+
+<div class="question-card" id="card_e1q2"><div class="question-top"><div class="question-number">1b</div>
+<div class="question-text">Expliquer le choix du domaine de l'attribut <code>telephone</code> (VARCHAR(20) plutôt qu'INT).</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e1q2" placeholder="Justification du type VARCHAR..."></textarea></div>
+<div class="correction-box" id="corr_e1q2"></div></div>
+
+<div class="question-card" id="card_e1q3"><div class="question-top"><div class="question-number">1c</div>
+<div class="question-text">Donner le résultat de la requête :
+<pre><code>SELECT nom, adresse, telephone FROM Equipe WHERE id_equipe = 5;</code></pre></div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e1q3" placeholder="Résultat de la requête..."></textarea></div>
+<div class="correction-box" id="corr_e1q3"></div></div>
+
+<div class="question-card" id="card_e1q4"><div class="question-top"><div class="question-number">1d</div>
+<div class="question-text">Donner et expliquer le résultat de la requête :
+<pre><code>SELECT COUNT(*) FROM Equipe;</code></pre></div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e1q4" placeholder="Résultat et explication..."></textarea></div>
+<div class="correction-box" id="corr_e1q4"></div></div>
+
+<div class="question-card" id="card_e1q5"><div class="question-top"><div class="question-number">1e</div>
+<div class="question-text">Écrire la requête SQL permettant d'afficher les <strong>noms des équipes par ordre alphabétique</strong>.</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q5" class="code-editor" data-mode="sql"></textarea></div></div>
+<div class="correction-box" id="corr_e1q5"></div></div>
+
+<div class="question-card" id="card_e1q6"><div class="question-top"><div class="question-number">1f</div>
+<div class="question-text">Écrire la requête SQL permettant de corriger le nom de l'équipe dont <code>id_equipe = 4</code>. Le nom correct est <code>"Tarbes"</code>.</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q6" class="code-editor" data-mode="sql"></textarea></div></div>
+<div class="correction-box" id="corr_e1q6"></div></div>
+
+<div class="question-card" id="card_e1q7"><div class="question-top"><div class="question-number">2a</div>
+<div class="question-text">Expliquer pourquoi l'attribut <code>id_equipe</code> de la table <code>Joueuse</code> a été déclaré <strong>clé étrangère</strong>.</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e1q7" placeholder="Explication..."></textarea></div>
+<div class="correction-box" id="corr_e1q7"></div></div>
+
+<div class="question-card" id="card_e1q8"><div class="question-top"><div class="question-number">2b</div>
+<div class="question-text">On souhaite supprimer toutes les informations relatives à une équipe. Expliquer pourquoi on ne peut pas directement supprimer cette équipe dans la table <code>Equipe</code>.</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e1q8" placeholder="Explication de la contrainte..."></textarea></div>
+<div class="correction-box" id="corr_e1q8"></div></div>
+
+<div class="question-card" id="card_e1q9"><div class="question-top"><div class="question-number">2c</div>
+<div class="question-text">Écrire la requête SQL qui permet d'afficher les <strong>noms et prénoms des joueuses de l'équipe d'Angers</strong> par ordre alphabétique des noms. On ne connaît pas l'identifiant de l'équipe.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q9" class="code-editor" data-mode="sql"></textarea></div></div>
+<div class="correction-box" id="corr_e1q9"></div></div>
+
+<div class="question-card" id="card_e1q10"><div class="question-top"><div class="question-number">3a</div>
+<div class="question-text">Proposer un <strong>schéma relationnel</strong> pour la table <code>Match</code>. Préciser les clés étrangères et ce qu'elles référencent.<br><em>Info match n°10 : Villeneuve d'Ascq 73 | 78 Bourges, le 23/10/2021</em></div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e1q10" placeholder="Match(id_match: INT, date: DATE, ...)" style="min-height:80px"></textarea></div>
+<div class="correction-box" id="corr_e1q10"></div></div>
+
+<div class="question-card" id="card_e1q11"><div class="question-top"><div class="question-number">3b</div>
+<div class="question-text">Écrire la requête SQL qui permet l'insertion dans la table <code>Match</code> de l'enregistrement du match n°10 (Villeneuve d'Ascq vs Bourges).</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q11" class="code-editor" data-mode="sql"></textarea></div></div>
+<div class="correction-box" id="corr_e1q11"></div></div>
+
+<div class="question-card" id="card_e1q12"><div class="question-top"><div class="question-number">4a</div>
+<div class="question-text">Proposer un <strong>schéma relationnel</strong> pour stocker les statistiques des joueuses (points, rebonds, passes décisives par match).</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e1q12" placeholder="Stat(id_stat: INT, ...)" style="min-height:80px"></textarea></div>
+<div class="correction-box" id="corr_e1q12"></div></div>
+
+<div class="question-card" id="card_e1q13"><div class="question-top"><div class="question-number">4b</div>
+<div class="question-text">Écrire la requête SQL qui affiche l'extrait des statistiques du match n°53 (Equipe, Nom, Prénom, Points, Rebonds, Passes décisives).</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e1q13" class="code-editor" data-mode="sql"></textarea></div></div>
+<div class="correction-box" id="corr_e1q13"></div></div>
+
+<div style="text-align:right;margin-top:10px"><button class="btn btn-primary" onclick="switchTab(1)">Exercice suivant →</button></div>
+</div>
+
+<!-- ========== EXERCICE 2 ========== -->
+<div class="exercise-panel" id="panel1">
+<div class="exercise-header"><h2>Exercice 2 — Ordonnancement du tourniquet</h2>
+<div class="theme">Gestion des processus et programmation orientée objet</div><span class="points-badge">4 points</span></div>
+
+<div class="context-box">
+<p>Algorithme du <strong>tourniquet</strong> : les processus prêts sont dans une file d'attente. L'ordonnanceur alloue le processeur pour un <strong>quantum</strong> de cycles CPU. Si non terminé → remis en fin de file. Si terminé → sort de la file.</p>
+<table><tr><th>PID</th><th>Durée (cycles CPU)</th><th>Ordre d'arrivée</th></tr>
+<tr><td>11</td><td>4</td><td>1</td></tr><tr><td>20</td><td>2</td><td>2</td></tr><tr><td>32</td><td>3</td><td>3</td></tr></table>
+<pre><code>class Processus:
+    def __init__(self, pid, duree):
+        self.pid = pid
+        self.duree = duree
+        self.reste_a_faire = duree
+        self.etat = "Prêt"</code></pre>
+<p>États possibles : « Prêt », « En cours d'exécution », « Suspendu », « Terminé ».</p>
+</div>
+
+<div class="question-card" id="card_e2q1"><div class="question-top"><div class="question-number">1a</div>
+<div class="question-text">Si le quantum est d'<strong>un cycle CPU</strong>, recopier et compléter la suite des PID dans l'ordre de leur exécution :<br><code>11, 20, 32, 11, ...</code></div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e2q1" placeholder="Suite des PID..."></textarea></div>
+<div class="correction-box" id="corr_e2q1"></div></div>
+
+<div class="question-card" id="card_e2q2"><div class="question-top"><div class="question-number">1b</div>
+<div class="question-text">Donner la composition de la suite des PID lorsque le quantum est de <strong>deux cycles CPU</strong>.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><textarea id="ans_e2q2" placeholder="Suite des PID avec quantum = 2..."></textarea></div>
+<div class="correction-box" id="corr_e2q2"></div></div>
+
+<div class="question-card" id="card_e2q3"><div class="question-top"><div class="question-number">2a</div>
+<div class="question-text">Recopier et compléter l'instruction Python permettant de créer la liste d'attente initiale :
+<pre><code>liste_attente = [Processus(...,...), ..., ...]</code></pre></div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q3" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q3"></div></div>
+
+<div class="question-card" id="card_e2q4"><div class="question-top"><div class="question-number">2b</div>
+<div class="question-text">Recopier et compléter les trois méthodes de la classe <code>Processus</code> :
+<pre><code>def execute_un_cycle(self):
+    # Met à jour le reste_a_faire après un cycle
+    ...
+
+def change_etat(self, nouvel_etat):
+    # Change l'état du processus
+    ...
+
+def est_termine(self):
+    # Renvoie True si terminé, False sinon
+    ...</code></pre></div>
+<div class="question-points">1 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q4" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q4"></div></div>
+
+<div class="question-card" id="card_e2q5"><div class="question-top"><div class="question-number">2c</div>
+<div class="question-text">Recopier et compléter le code de la fonction <code>tourniquet</code> :
+<pre><code>def tourniquet(liste_attente, quantum):
+    ordre_execution = []
+    while liste_attente != []:
+        processus = liste_attente.pop(0)
+        processus.change_etat("En cours d'exécution")
+        compteur_tourniquet = 0
+        while ... and ...:                    # ligne 8
+            ordre_execution.append(...)       # ligne 9
+            processus.execute_un_cycle()
+            compteur_tourniquet += 1
+        if ...:                               # ligne 12
+            processus.change_etat("Suspendu")
+            liste_attente.append(processus)
+        else:
+            processus.change_etat(...)        # ligne 16
+    return ordre_execution</code></pre></div>
+<div class="question-points">1.5 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e2q5" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e2q5"></div></div>
+
+<div style="display:flex;justify-content:space-between;margin-top:10px">
+<button class="btn btn-outline" onclick="switchTab(0)">← Exercice précédent</button>
+<button class="btn btn-primary" onclick="switchTab(2)">Exercice suivant →</button></div>
+</div>
+
+<!-- ========== EXERCICE 3 ========== -->
+<div class="exercise-panel" id="panel2">
+<div class="exercise-header"><h2>Exercice 3 — Points les plus proches</h2>
+<div class="theme">Algorithmique, POO et méthode diviser-pour-régner</div><span class="points-badge">4 points</span></div>
+
+<div class="context-box">
+<p>L'objectif est de trouver les deux points les plus proches dans un nuage de points. Distance : <code>AB = √((xB-xA)² + (yB-yA)²)</code>.</p>
+<p>Les coordonnées d'un point sont stockées dans un <strong>tuple</strong>. Le nuage est une liste de tuples.</p>
+<pre><code>from math import sqrt
+class Segment:
+    def __init__(self, point1, point2):
+        self.p1 = point1
+        self.p2 = point2
+        self.longueur = ...  # à compléter</code></pre>
+</div>
+
+<div class="question-card" id="card_e3q1"><div class="question-top"><div class="question-number">1a</div>
+<div class="question-text">Donner le rôle de l'instruction <code>from math import sqrt</code>.</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q1" placeholder="Rôle de l'instruction..."></textarea></div>
+<div class="correction-box" id="corr_e3q1"></div></div>
+
+<div class="question-card" id="card_e3q2"><div class="question-top"><div class="question-number">1b</div>
+<div class="question-text">Expliquer le résultat suivant :
+<pre><code>>>> 0.1 + 0.2 == 0.3
+False</code></pre></div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q2" placeholder="Explication..."></textarea></div>
+<div class="correction-box" id="corr_e3q2"></div></div>
+
+<div class="question-card" id="card_e3q3"><div class="question-top"><div class="question-number">1c</div>
+<div class="question-text">Expliquer l'erreur :
+<pre><code>>>> point_A = (3, 4)
+>>> point_A[0] = 2
+TypeError: 'tuple' object does not support item assignment</code></pre></div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q3" placeholder="Explication de l'erreur..."></textarea></div>
+<div class="correction-box" id="corr_e3q3"></div></div>
+
+<div class="question-card" id="card_e3q4"><div class="question-top"><div class="question-number">2a</div>
+<div class="question-text">Recopier et compléter la <strong>ligne 6</strong> du constructeur de la classe <code>Segment</code> pour calculer la longueur du segment.</div>
+<div class="question-points">0.5 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q4" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e3q4"></div></div>
+
+<div class="question-card" id="card_e3q5"><div class="question-top"><div class="question-number">2b</div>
+<div class="question-text">Recopier et compléter la fonction <code>liste_segments</code> (les segments [AB] et [BA] sont confondus) :
+<pre><code>def liste_segments(liste_points):
+    n = len(liste_points)
+    segments = []
+    for i in range(...):          # ligne 4
+        for j in range(..., n):   # ligne 5
+            seg = ...             # ligne 7
+            segments.append(seg)
+    return segments</code></pre></div>
+<div class="question-points">0.75 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q5" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e3q5"></div></div>
+
+<div class="question-card" id="card_e3q6"><div class="question-top"><div class="question-number">2c</div>
+<div class="question-text">Donner en fonction de <em>n</em> la longueur de la liste <code>segments</code> renvoyée.</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q6" placeholder="Longueur en fonction de n..."></textarea></div>
+<div class="correction-box" id="corr_e3q6"></div></div>
+
+<div class="question-card" id="card_e3q7"><div class="question-top"><div class="question-number">2d</div>
+<div class="question-text">Donner, en fonction de <em>n</em>, la <strong>complexité en temps</strong> de la fonction <code>liste_segments</code>.</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><textarea id="ans_e3q7" placeholder="Complexité..."></textarea></div>
+<div class="correction-box" id="corr_e3q7"></div></div>
+
+<div class="question-card" id="card_e3q8"><div class="question-top"><div class="question-number">3a</div>
+<div class="question-text">Écrire la fonction <code>plus_court_segment</code> (méthode <strong>diviser-pour-régner</strong>) qui prend une liste de Segments et renvoie le Segment de longueur minimale.<br>
+<em>On dispose de <code>moitie_gauche(liste)</code> et <code>moitie_droite(liste)</code>.</em></div>
+<div class="question-points">1 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q8" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e3q8"></div></div>
+
+<div class="question-card" id="card_e3q9"><div class="question-top"><div class="question-number">4a</div>
+<div class="question-text">Donner l'instruction Python pour construire la variable <code>nuage_points</code> contenant les trois points A(3;4), B(2;3) et C(-3;-1).</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q9" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e3q9"></div></div>
+
+<div class="question-card" id="card_e3q10"><div class="question-top"><div class="question-number">4b</div>
+<div class="question-text">En utilisant les fonctions de l'exercice, écrire les instructions Python qui affichent les coordonnées des deux points les plus proches du nuage <code>nuage_points</code>.</div>
+<div class="question-points">0.25 pt</div></div>
+<div class="answer-area"><div class="code-editor-wrapper"><textarea id="ans_e3q10" class="code-editor" data-mode="python"></textarea></div></div>
+<div class="correction-box" id="corr_e3q10"></div></div>
+
+<div style="text-align:left;margin-top:10px"><button class="btn btn-outline" onclick="switchTab(1)">← Exercice précédent</button></div>
+</div>
+
+<!-- SUBMIT -->
+<div class="submit-section">
+<div style="max-width:460px;margin:0 auto;padding:26px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)">
+<h2 style="margin-bottom:8px">📩 Soumettre ma copie</h2>
+<p style="color:var(--text-light);font-size:.85rem;margin-bottom:16px">Vérifiez vos réponses. Après soumission, les réponses seront verrouillées et la correction affichée.</p>
+<button class="btn btn-primary" id="submitBtn" onclick="submitExam()" style="font-size:1rem;padding:13px 36px">📝 Soumettre ma copie</button>
+</div></div>
+</div>
+
+<!-- RESULTS MODAL -->
+<div class="results-overlay" id="resultsOverlay">
+<div class="results-modal"><h2>📊 Résultats</h2>
+<div class="grade-circle" id="gradeCircle"><span id="gradeNote">--</span><small>/20</small></div>
+<div class="appreciation" id="appreciation">--</div>
+<div class="percentage" id="percentage">--</div>
+<div class="exercise-scores" id="exerciseScores"></div>
+<div class="btn-group">
+<button class="btn btn-primary" onclick="closeResults()">📋 Voir la correction</button>
+<button class="btn btn-success" onclick="exportPDF()">📄 Exporter PDF</button>
+</div></div></div>
+
+<script>
+const examData=[
+{title:"Exercice 1",points:4,questions:[
+{id:"e1q1",pts:.5,type:"text",answer:"id_equipe doit être unique (clé primaire). La requête essaye d'insérer id_equipe = 11 alors qu'il existe déjà dans la table.",keywords:["unique","clé primaire","11","existe","déjà","primary","doublon"],explanation:"id_equipe est la clé primaire de la table Equipe. Elle doit être unique. Or, il existe déjà une entrée avec id_equipe = 11 (Charnay). L'insertion viole cette contrainte d'unicité."},
+{id:"e1q2",pts:.25,type:"text",answer:"Un numéro de téléphone est composé de chiffres et d'espaces. C'est une chaîne de caractères, pas un nombre.",keywords:["chaîne","chaine","caractère","caractere","espaces","chiffres","varchar","string","texte"],explanation:"Un numéro de téléphone contient des espaces et peut commencer par 0, ce qui serait perdu avec un INT. Le type VARCHAR permet de conserver le format exact."},
+{id:"e1q3",pts:.25,type:"text",answer:"Lyon | 451 cours d'Emile Zola, 69100 Villeurbanne | 04 05 06 07 08",keywords:["lyon","451","villeurbanne","04 05 06 07 08"],explanation:"La requête sélectionne le nom, l'adresse et le téléphone de l'équipe dont id_equipe = 5, qui est Lyon."},
+{id:"e1q4",pts:.25,type:"text",answer:"12 — On obtient le nombre d'enregistrements (équipes) dans la table.",keywords:["12","nombre","équipe","equipe","enregistrement","lignes","count"],explanation:"COUNT(*) compte le nombre total de lignes dans la table Equipe. Il y a 12 équipes."},
+{id:"e1q5",pts:.25,type:"code",answer:`SELECT nom
+FROM Equipe
+ORDER BY nom;`,keywords:["SELECT","nom","FROM","Equipe","ORDER BY","nom"],explanation:"On sélectionne les noms de la table Equipe et on les trie par ordre alphabétique avec ORDER BY nom."},
+{id:"e1q6",pts:.25,type:"code",answer:`UPDATE Equipe
+SET nom = 'Tarbes'
+WHERE id_equipe = 4;`,keywords:["UPDATE","Equipe","SET","nom","Tarbes","WHERE","id_equipe","4"],explanation:"On utilise UPDATE pour modifier le nom, SET pour la nouvelle valeur, WHERE pour cibler l'enregistrement."},
+{id:"e1q7",pts:.25,type:"text",answer:"L'attribut id_equipe de la table Joueuse permet de lier chaque joueuse à son équipe dans la table Equipe. C'est donc une clé étrangère.",keywords:["lier","relier","référence","reference","étrangère","etrangere","foreign","table equipe","joueuse"],explanation:"Une clé étrangère établit une relation entre deux tables. id_equipe dans Joueuse référence id_equipe dans Equipe, ce qui associe chaque joueuse à son équipe."},
+{id:"e1q8",pts:.25,type:"text",answer:"La suppression d'une équipe violerait la contrainte de clé étrangère : des joueuses de la table Joueuse référencent encore cette équipe via id_equipe.",keywords:["contrainte","clé étrangère","cle etrangere","joueuse","référence","reference","pointe","intégrité","integrite","violation"],explanation:"Si on supprime une équipe, les joueuses qui la référencent via id_equipe pointeraient vers un enregistrement inexistant, violant la contrainte d'intégrité référentielle."},
+{id:"e1q9",pts:.5,type:"code",answer:`SELECT Joueuse.nom, prenom
+FROM Joueuse
+JOIN Equipe ON Equipe.id_equipe = Joueuse.id_equipe
+WHERE Equipe.nom = 'Angers'
+ORDER BY Joueuse.nom;`,keywords:["SELECT","Joueuse.nom","prenom","FROM","Joueuse","JOIN","Equipe","ON","id_equipe","WHERE","Angers","ORDER BY"],explanation:"On fait une jointure entre Joueuse et Equipe, on filtre sur le nom 'Angers', et on trie par nom de joueuse."},
+{id:"e1q10",pts:.5,type:"text",answer:"Match(id_match: INT, date: DATE, #id_eq_dom: INT, #id_eq_dep: INT, score_eq_dom: INT, score_eq_dep: INT)\nLes clés étrangères id_eq_dom et id_eq_dep font référence à Equipe.id_equipe.",keywords:["id_match","date","id_eq","score","dom","dep","clé étrangère","cle etrangere","equipe","id_equipe"],explanation:"La table Match doit contenir un identifiant, une date, les références aux deux équipes (domicile et déplacement) via des clés étrangères, et les scores."},
+{id:"e1q11",pts:.25,type:"code",answer:`INSERT INTO Match
+VALUES (10, '23/10/2021', 3, 6, 73, 78);`,keywords:["INSERT","INTO","Match","VALUES","10","23/10/2021","3","6","73","78"],explanation:"On insère le match n°10 avec la date, les id des équipes (3 pour Villeneuve d'Ascq, 6 pour Bourges) et les scores."},
+{id:"e1q12",pts:.25,type:"text",answer:"Stat(id_stat: INT, #id_joueuse: INT, #id_match: INT, points: INT, rebonds: INT, passes_dec: INT)",keywords:["stat","id_joueuse","id_match","points","rebonds","passes","id_stat"],explanation:"La table de statistiques doit lier une joueuse à un match et stocker ses performances (points, rebonds, passes décisives)."},
+{id:"e1q13",pts:.25,type:"code",answer:`SELECT Equipe.nom, Joueuse.nom, prenom, points, rebonds, passes_dec
+FROM Stat
+JOIN Joueuse ON Joueuse.id_joueuse = Stat.id_joueuse
+JOIN Equipe ON Equipe.id_equipe = Joueuse.id_equipe
+WHERE Stat.id_match = 53;`,keywords:["SELECT","Equipe.nom","Joueuse.nom","prenom","points","rebonds","passes","FROM","Stat","JOIN","Joueuse","Equipe","WHERE","id_match","53"],explanation:"Double jointure Stat → Joueuse → Equipe pour afficher le nom d'équipe, le nom/prénom de la joueuse et ses statistiques pour le match 53."}
+]},
+{title:"Exercice 2",points:4,questions:[
+{id:"e2q1",pts:.5,type:"text",answer:"11, 20, 32, 11, 20, 32, 11, 32, 11",keywords:["11","20","32","11","20","32","11","32","11"],explanation:"Quantum = 1 : chaque processus s'exécute 1 cycle puis passe la main. PID 11 (4 cycles), 20 (2 cycles), 32 (3 cycles). On alterne : 11,20,32,11,20,32,11,32,11. Le PID 20 finit au 2ème tour, le 32 au 3ème, le 11 en dernier."},
+{id:"e2q2",pts:.5,type:"text",answer:"11, 11, 20, 20, 32, 32, 11, 11, 32",keywords:["11","11","20","20","32","32","11","11","32"],explanation:"Quantum = 2 : chaque processus s'exécute 2 cycles. 11(2/4), 20(2/2→terminé), 32(2/3), 11(2/2→terminé), 32(1/1→terminé)."},
+{id:"e2q3",pts:.5,type:"code",answer:`liste_attente = [Processus(11, 4), Processus(20, 2), Processus(32, 3)]`,keywords:["Processus(11","Processus(20","Processus(32","4)","2)","3)","liste_attente"],explanation:"On crée 3 objets Processus avec les PID et durées donnés dans le tableau, dans l'ordre d'arrivée."},
+{id:"e2q4",pts:1,type:"code",answer:`def execute_un_cycle(self):
+    self.reste_a_faire = self.reste_a_faire - 1
+
+def change_etat(self, nouvel_etat):
+    self.etat = nouvel_etat
+
+def est_termine(self):
+    return self.reste_a_faire <= 0`,keywords:["execute_un_cycle","self.reste_a_faire","- 1","-= 1","change_etat","self.etat","nouvel_etat","est_termine","return","self.reste_a_faire","<= 0","== 0"],explanation:"execute_un_cycle : on décrémente reste_a_faire de 1. change_etat : on affecte le nouvel état. est_termine : on teste si reste_a_faire est ≤ 0."},
+{id:"e2q5",pts:1.5,type:"code",answer:`def tourniquet(liste_attente, quantum):
+    ordre_execution = []
+    while liste_attente != []:
+        processus = liste_attente.pop(0)
+        processus.change_etat("En cours d'exécution")
+        compteur_tourniquet = 0
+        while compteur_tourniquet < quantum and not processus.est_termine():
+            ordre_execution.append(processus.pid)
+            processus.execute_un_cycle()
+            compteur_tourniquet = compteur_tourniquet + 1
+        if not processus.est_termine():
+            processus.change_etat("Suspendu")
+            liste_attente.append(processus)
+        else:
+            processus.change_etat("Terminé")
+    return ordre_execution`,keywords:["compteur_tourniquet < quantum","compteur_tourniquet","quantum","not processus.est_termine","processus.pid","not processus.est_termine()","Terminé","Termine"],explanation:"Ligne 8 : on continue tant que le compteur < quantum ET le processus n'est pas terminé. Ligne 9 : on ajoute le PID. Ligne 12 : si non terminé, on suspend et remet en file. Sinon, état 'Terminé'."}
+]},
+{title:"Exercice 3",points:4,questions:[
+{id:"e3q1",pts:.25,type:"text",answer:"Cette ligne permet d'importer la fonction sqrt de la bibliothèque math pour calculer des racines carrées.",keywords:["importer","import","sqrt","math","racine","bibliothèque","bibliotheque","module"],explanation:"L'instruction from math import sqrt rend la fonction sqrt() disponible directement dans le programme."},
+{id:"e3q2",pts:.25,type:"text",answer:"Cette expression renvoie False à cause du problème d'arrondi des nombres flottants. 0.1 et 0.2 ne peuvent pas être représentés exactement en binaire.",keywords:["flottant","float","arrondi","binaire","représentation","representation","précision","precision","virgule flottante"],explanation:"Les nombres à virgule flottante sont stockés en binaire avec une précision limitée. 0.1+0.2 donne 0.30000000000000004, qui n'est pas exactement égal à 0.3."},
+{id:"e3q3",pts:.25,type:"text",answer:"Un tuple est immuable (non modifiable). On ne peut pas modifier un élément d'un tuple avec une affectation.",keywords:["tuple","immuable","immutable","non modifiable","modifier","modifi","affectation"],explanation:"Contrairement aux listes, les tuples sont immuables en Python. L'opération point_A[0] = 2 tente de modifier un tuple, ce qui provoque une TypeError."},
+{id:"e3q4",pts:.5,type:"code",answer:`self.longueur = sqrt((point1[0] - point2[0])**2 + (point1[1] - point2[1])**2)`,keywords:["sqrt","point1[0]","point2[0]","point1[1]","point2[1]","**2","self.p1","self.p2","longueur"],explanation:"On applique la formule de distance entre deux points : √((x2-x1)² + (y2-y1)²)."},
+{id:"e3q5",pts:.75,type:"code",answer:`def liste_segments(liste_points):
+    n = len(liste_points)
+    segments = []
+    for i in range(n-1):
+        for j in range(i+1, n):
+            seg = Segment(liste_points[i], liste_points[j])
+            segments.append(seg)
+    return segments`,keywords:["liste_segments","n-1","n - 1","i+1","i + 1","Segment(liste_points[i]","liste_points[j]","range"],explanation:"Pour éviter les doublons [AB]/[BA], i va de 0 à n-2 et j de i+1 à n-1. On construit chaque segment à partir des points d'indices i et j."},
+{id:"e3q6",pts:.25,type:"text",answer:"(n-1) + (n-2) + ... + 1 = n(n-1)/2",keywords:["n-1","n(n-1)/2","n*(n-1)/2","somme"],explanation:"La double boucle génère (n-1)+(n-2)+...+1 = n(n-1)/2 segments au total."},
+{id:"e3q7",pts:.25,type:"text",answer:"La complexité est en O(n²) — complexité quadratique due aux boucles imbriquées.",keywords:["n²","n^2","n2","quadratique","O(n"],explanation:"Les deux boucles imbriquées parcourent environ n²/2 itérations, donc la complexité est O(n²)."},
+{id:"e3q8",pts:1,type:"code",answer:`def plus_court_segment(tab_seg):
+    if len(tab_seg) == 1:
+        return tab_seg[0]
+    else:
+        seg_g = plus_court_segment(moitie_gauche(tab_seg))
+        seg_d = plus_court_segment(moitie_droite(tab_seg))
+        if seg_g.longueur < seg_d.longueur:
+            return seg_g
+        else:
+            return seg_d`,keywords:["plus_court_segment","len(tab_seg)","== 1","tab_seg[0]","moitie_gauche","moitie_droite","seg_g","seg_d","longueur","return"],explanation:"Diviser-pour-régner : cas de base si 1 seul segment. Sinon, on divise en deux, on cherche le minimum dans chaque moitié, et on compare les deux résultats."},
+{id:"e3q9",pts:.25,type:"code",answer:`nuage_points = [(3, 4), (2, 3), (-3, -1)]`,keywords:["nuage_points","(3, 4)","(3,4)","(2, 3)","(2,3)","(-3, -1)","(-3,-1)"],explanation:"On crée une liste de tuples contenant les coordonnées des trois points A, B et C."},
+{id:"e3q10",pts:.25,type:"code",answer:`segments = liste_segments(nuage_points)
+seg = plus_court_segment(segments)
+print(seg.p1, seg.p2)`,keywords:["liste_segments","nuage_points","plus_court_segment","seg","print","p1","p2"],explanation:"On construit tous les segments, on trouve le plus court avec diviser-pour-régner, puis on affiche les coordonnées de ses deux extrémités."}
+]}];
+
+let editors={},timerInterval,remainingSeconds=3*3600+30*60,isSubmitted=false;
+const STORAGE_KEY='nsi_exam_2023_s05';
+
+document.addEventListener('DOMContentLoaded',()=>{initEditors();loadSavedState();startTimer();setInterval(autoSave,30000)});
+
+function initEditors(){document.querySelectorAll('.code-editor').forEach(ta=>{const m=ta.dataset.mode||'python';const cm=CodeMirror.fromTextArea(ta,{mode:m==='sql'?'text/x-sql':'python',theme:'dracula',lineNumbers:true,indentUnit:4,tabSize:4,indentWithTabs:false,lineWrapping:true,matchBrackets:true,extraKeys:{"Tab":cm=>{cm.replaceSelection("    ","end")}}});editors[ta.id]=cm;cm.setSize(null,'auto');cm.on('change',()=>cm.setSize(null,'auto'))})}
+
+function startTimer(){updateTimerDisplay();timerInterval=setInterval(()=>{if(isSubmitted){clearInterval(timerInterval);return}remainingSeconds--;if(remainingSeconds<=0){remainingSeconds=0;clearInterval(timerInterval);submitExam()}updateTimerDisplay()},1000)}
+
+function updateTimerDisplay(){const h=Math.floor(remainingSeconds/3600),m=Math.floor((remainingSeconds%3600)/60),s=remainingSeconds%60;document.getElementById('timerDisplay').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;const b=document.getElementById('timerBox');b.classList.remove('warning','danger');if(remainingSeconds<600)b.classList.add('danger');else if(remainingSeconds<1800)b.classList.add('warning')}
+
+function switchTab(i){document.querySelectorAll('.exercise-panel').forEach((p,j)=>p.classList.toggle('active',j===i));document.querySelectorAll('.nav-tab').forEach((t,j)=>t.classList.toggle('active',j===i));window.scrollTo({top:0,behavior:'smooth'})}
+
+function autoSave(){if(isSubmitted)return;const d={time:remainingSeconds,answers:{}};examData.forEach(ex=>ex.questions.forEach(q=>{if(editors[`ans_${q.id}`])d.answers[q.id]=editors[`ans_${q.id}`].getValue();else{const el=document.getElementById(`ans_${q.id}`);if(el)d.answers[q.id]=el.value}}));localStorage.setItem(STORAGE_KEY,JSON.stringify(d));document.getElementById('saveIndicator').innerHTML='<span class="dot" style="background:#00b894"></span> Sauvegardé à '+new Date().toLocaleTimeString()}
+
+function loadSavedState(){const r=localStorage.getItem(STORAGE_KEY);if(!r)return;try{const d=JSON.parse(r);if(d.time)remainingSeconds=d.time;updateTimerDisplay();if(d.answers)Object.keys(d.answers).forEach(q=>{if(editors[`ans_${q}`])editors[`ans_${q}`].setValue(d.answers[q]);else{const el=document.getElementById(`ans_${q}`);if(el)el.value=d.answers[q]}})}catch(e){}}
+
+function resetExam(){if(!confirm('⚠️ Réinitialiser toutes vos réponses ?'))return;localStorage.removeItem(STORAGE_KEY);location.reload()}
+
+function getAnswer(q){if(editors[`ans_${q}`])return editors[`ans_${q}`].getValue().trim();const el=document.getElementById(`ans_${q}`);return el?el.value.trim():''}
+
+function normalize(s){return s.toLowerCase().replace(/[''"`]/g,"'").replace(/\s+/g,' ').replace(/[àâä]/g,'a').replace(/[éèêë]/g,'e').replace(/[îï]/g,'i').replace(/[ôö]/g,'o').replace(/[ùûü]/g,'u').replace(/ç/g,'c').trim()}
+
+function gradeQuestion(q){const a=getAnswer(q.id);if(!a)return{score:0,max:q.pts,correct:false};const na=normalize(a);let m=0;const kw=q.keywords.map(k=>normalize(k));kw.forEach(k=>{if(na.includes(k))m++});const r=m/kw.length;let sc;if(r>=.65)sc=q.pts;else if(r>=.4)sc=q.pts*.5;else if(r>=.2)sc=q.pts*.25;else sc=0;sc=Math.round(sc*4)/4;return{score:sc,max:q.pts,correct:sc>=q.pts*.65}}
+
+function submitExam(){if(isSubmitted)return;if(!confirm('📝 Soumettre votre copie ? Les réponses seront verrouillées.'))return;isSubmitted=true;clearInterval(timerInterval);document.getElementById('submitBtn').disabled=true;document.getElementById('submitBtn').textContent='✅ Copie soumise';document.querySelectorAll('.answer-area textarea').forEach(t=>t.readOnly=true);Object.values(editors).forEach(cm=>cm.setOption('readOnly',true));document.querySelectorAll('.question-card').forEach(c=>c.classList.add('locked'));let ts=0,tm=0,es=[];examData.forEach((ex,ei)=>{let xs=0,xm=0;ex.questions.forEach(q=>{const r=gradeQuestion(q);xs+=r.score;xm+=r.max;ts+=r.score;tm+=r.max;showCorrection(q,r)});es.push({title:ex.title,score:xs,max:xm});const tab=document.querySelector(`.nav-tab[data-tab="${ei}"] .badge`);if(tab){tab.textContent=`${xs.toFixed(1)}/${xm}`;if(xs>=xm*.65)tab.parentElement.classList.add('done')}});showResults(ts,tm,es)}
+
+function showCorrection(q,r){const card=document.getElementById(`card_${q.id}`),corr=document.getElementById(`corr_${q.id}`);if(!card||!corr)return;card.classList.add(r.correct?'correct':'incorrect');const icon=r.correct?'✅ Correct':(r.score>0?'⚠️ Partiel':'❌ Incorrect');corr.className=`correction-box show ${r.correct?'correct-box':'incorrect-box'}`;corr.innerHTML=`<div class="result-icon">${icon} — ${r.score}/${r.max} pt${r.max>1?'s':''}</div><h4>📌 Réponse attendue :</h4><div class="expected">${escapeHtml(q.answer)}</div><div class="explanation">💡 ${q.explanation}</div>`}
+
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function showResults(total,max,exScores){const note=Math.round((total/max)*20*4)/4,pct=Math.round((total/max)*100);let ap,gc;if(note>=16){ap='🏆 Excellent';gc='grade-excellent'}else if(note>=14){ap='👏 Bien';gc='grade-bien'}else if(note>=12){ap='👍 Assez bien';gc='grade-assez-bien'}else if(note>=10){ap='✊ Passable';gc='grade-passable'}else{ap='📚 Insuffisant';gc='grade-insuffisant'}document.getElementById('gradeCircle').className=`grade-circle ${gc}`;document.getElementById('gradeNote').textContent=note.toFixed(2);document.getElementById('appreciation').textContent=ap;document.getElementById('percentage').textContent=`${pct}% de réussite — ${total.toFixed(2)}/${max} pts (×${(20/max).toFixed(1)} → /20)`;let h='';exScores.forEach(e=>{const p=Math.round((e.score/e.max)*100),c=p>=65?'#00b894':p>=35?'#fdcb6e':'#d63031';h+=`<div class="score-row"><div><strong>${e.title}</strong><div class="progress-bar"><div class="fill" style="width:${p}%;background:${c}"></div></div></div><div style="font-weight:700;color:${c}">${e.score.toFixed(2)}/${e.max}</div></div>`});document.getElementById('exerciseScores').innerHTML=h;document.getElementById('resultsOverlay').classList.add('show')}
+
+function closeResults(){document.getElementById('resultsOverlay').classList.remove('show');switchTab(0)}
+
+function exportPDF(){closeResults();document.querySelectorAll('.exercise-panel').forEach(p=>p.style.display='block');html2pdf().set({margin:8,filename:'NSI_2023_S05_Copie.pdf',image:{type:'jpeg',quality:.92},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(document.getElementById('mainContainer')).save().then(()=>document.querySelectorAll('.exercise-panel').forEach(p=>p.style.display=''))}
+</script>
+</body>
+</html>
